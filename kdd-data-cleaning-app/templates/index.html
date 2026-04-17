@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KDD Data Cleaning & Integration Tool</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h2 class="mb-0">
+                            <i class="fas fa-database"></i> 
+                            Knowledge Discovery in Databases (KDD) - Data Cleaning & Integration
+                        </h2>
+                        <p class="mb-0 mt-2">Upload datasets, clean data, handle missing values, remove duplicates, and integrate multiple datasets</p>
+                    </div>
+                    
+                    <div class="card-body">
+                        <!-- Tabs -->
+                        <ul class="nav nav-tabs" id="myTab" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="clean-tab" data-bs-toggle="tab" data-bs-target="#clean" type="button" role="tab">
+                                    <i class="fas fa-broom"></i> Data Cleaning
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="integrate-tab" data-bs-toggle="tab" data-bs-target="#integrate" type="button" role="tab">
+                                    <i class="fas fa-link"></i> Data Integration
+                                </button>
+                            </li>
+                        </ul>
+                        
+                        <div class="tab-content mt-3">
+                            <!-- Data Cleaning Tab -->
+                            <div class="tab-pane fade show active" id="clean" role="tabpanel">
+                                <div class="row">
+                                    <div class="col-md-5">
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <h5><i class="fas fa-upload"></i> Step 1: Upload Dataset</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <input type="file" id="cleanFile" class="form-control" accept=".csv,.xlsx,.xls">
+                                                <button class="btn btn-primary mt-2" onclick="uploadForCleaning()">
+                                                    <i class="fas fa-cloud-upload-alt"></i> Upload & Preview
+                                                </button>
+                                                <div id="cleanUploadInfo" class="mt-2"></div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="card mt-3">
+                                            <div class="card-header bg-warning">
+                                                <h5><i class="fas fa-tools"></i> Step 2: Cleaning Options</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="mb-3">
+                                                    <label><strong>Handle Missing Values:</strong></label>
+                                                    <select id="missingAction" class="form-control">
+                                                        <option value="">None</option>
+                                                        <option value="drop">Remove rows with missing values</option>
+                                                        <option value="fill">Fill missing values</option>
+                                                    </select>
+                                                    <input type="text" id="fillValue" class="form-control mt-2" placeholder="Fill value (e.g., 0, 'N/A', 'Unknown')">
+                                                </div>
+                                                
+                                                <div class="form-check mb-2">
+                                                    <input type="checkbox" id="removeDuplicates" class="form-check-input">
+                                                    <label class="form-check-label">Remove duplicate records</label>
+                                                </div>
+                                                
+                                                <div class="form-check mb-2">
+                                                    <input type="checkbox" id="fixFormats" class="form-check-input">
+                                                    <label class="form-check-label">Correct inconsistent formats (dates, numbers, text)</label>
+                                                </div>
+                                                
+                                                <div class="form-check mb-2">
+                                                    <input type="checkbox" id="normalizeText" class="form-check-input">
+                                                    <label class="form-check-label">Normalize text values (lowercase & trim)</label>
+                                                </div>
+                                                
+                                                <button class="btn btn-success w-100 mt-2" onclick="applyCleaning()">
+                                                    <i class="fas fa-magic"></i> Apply Cleaning
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-7">
+                                        <div class="card">
+                                            <div class="card-header bg-success text-white">
+                                                <h5><i class="fas fa-table"></i> Data Preview</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="cleanPreview" class="table-responsive">
+                                                    <p class="text-muted">Upload a dataset to see preview</p>
+                                                </div>
+                                                <button class="btn btn-danger mt-2" onclick="downloadCurrentDataset('clean')" id="cleanDownloadBtn" style="display:none;">
+                                                    <i class="fas fa-download"></i> Download Cleaned Dataset (CSV)
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Data Integration Tab -->
+                            <div class="tab-pane fade" id="integrate" role="tabpanel">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <h5><i class="fas fa-database"></i> Dataset A (Left)</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <input type="file" id="leftFile" class="form-control" accept=".csv,.xlsx,.xls">
+                                                <button class="btn btn-primary mt-2" onclick="uploadForIntegration('left')">
+                                                    <i class="fas fa-upload"></i> Upload Dataset A
+                                                </button>
+                                                <div id="leftUploadInfo" class="mt-2"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-info text-white">
+                                                <h5><i class="fas fa-database"></i> Dataset B (Right)</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <input type="file" id="rightFile" class="form-control" accept=".csv,.xlsx,.xls">
+                                                <button class="btn btn-primary mt-2" onclick="uploadForIntegration('right')">
+                                                    <i class="fas fa-upload"></i> Upload Dataset B
+                                                </button>
+                                                <div id="rightUploadInfo" class="mt-2"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-3">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-warning">
+                                                <h5><i class="fas fa-code-branch"></i> Integration Options</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <h6>Merge (Inner Join)</h6>
+                                                        <label>Common Key Column:</label>
+                                                        <input type="text" id="joinKey" class="form-control" placeholder="e.g., ID, CustomerID">
+                                                        <button class="btn btn-primary mt-2" onclick="performMerge()">
+                                                            <i class="fas fa-merge"></i> Perform Inner Join
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <h6>Union (Append)</h6>
+                                                        <p class="text-muted">Appends rows from Dataset B to Dataset A</p>
+                                                        <button class="btn btn-primary" onclick="performUnion()">
+                                                            <i class="fas fa-layer-group"></i> Append Datasets
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mt-3">
+                                    <div class="col-md-12">
+                                        <div class="card">
+                                            <div class="card-header bg-success text-white">
+                                                <h5><i class="fas fa-table"></i> Integrated Data Preview</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="integratePreview" class="table-responsive">
+                                                    <p class="text-muted">Upload and integrate datasets to see preview</p>
+                                                </div>
+                                                <button class="btn btn-danger mt-2" onclick="downloadCurrentDataset('integrate')" id="integrateDownloadBtn" style="display:none;">
+                                                    <i class="fas fa-download"></i> Download Integrated Dataset (CSV)
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Store dataset IDs for different operations
+        let cleanDatasetId = null;
+        let leftDatasetId = null;
+        let rightDatasetId = null;
+        let integratedDatasetId = null;
+        
+        // Display table function
+        function displayTable(preview, columns, containerId) {
+            if (!preview || preview.length === 0) {
+                document.getElementById(containerId).innerHTML = '<p class="text-warning">No data to display</p>';
+                return;
+            }
+            
+            let html = '<table class="table table-striped table-bordered table-hover">';
+            html += '<thead class="table-dark"><tr>';
+            columns.forEach(col => {
+                html += `<th>${escapeHtml(col)}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            preview.forEach(row => {
+                html += '<tr>';
+                columns.forEach(col => {
+                    let value = row[col] !== undefined && row[col] !== null ? row[col] : '';
+                    html += `<td>${escapeHtml(String(value))}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+            
+            if (preview.length === 100) {
+                html += '<p class="text-muted mt-2">Showing first 100 rows only</p>';
+            }
+            
+            document.getElementById(containerId).innerHTML = html;
+        }
+        
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+                return c;
+            });
+        }
+        
+        // Upload for cleaning
+        async function uploadForCleaning() {
+            const file = document.getElementById('cleanFile').files[0];
+            if (!file) {
+                alert('Please select a file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/upload', { method: 'POST', body: formData });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    cleanDatasetId = data.dataset_id;
+                    displayTable(data.preview, data.columns, 'cleanPreview');
+                    document.getElementById('cleanUploadInfo').innerHTML = `<div class="alert alert-success">✅ Uploaded: ${data.rows} rows, ${data.columns.length} columns</div>`;
+                    document.getElementById('cleanDownloadBtn').style.display = 'none';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Upload failed: ' + error.message);
+            }
+        }
+        
+        // Apply cleaning
+        async function applyCleaning() {
+            if (!cleanDatasetId) {
+                alert('Please upload a dataset first');
+                return;
+            }
+            
+            const missingAction = document.getElementById('missingAction').value;
+            const fillValue = document.getElementById('fillValue').value;
+            const removeDuplicates = document.getElementById('removeDuplicates').checked;
+            const fixFormats = document.getElementById('fixFormats').checked;
+            const normalizeText = document.getElementById('normalizeText').checked;
+            
+            const requestData = {
+                dataset_id: cleanDatasetId,
+                missing_action: missingAction || null,
+                fill_value: fillValue || null,
+                remove_duplicates: removeDuplicates,
+                fix_formats: fixFormats,
+                normalize_text: normalizeText
+            };
+            
+            try {
+                const response = await fetch('/clean', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    cleanDatasetId = data.dataset_id;
+                    displayTable(data.preview, data.columns, 'cleanPreview');
+                    document.getElementById('cleanUploadInfo').innerHTML = `<div class="alert alert-success">✅ Cleaning applied: ${data.rows} rows remaining</div>`;
+                    document.getElementById('cleanDownloadBtn').style.display = 'inline-block';
+                } else {
+                    alert('Cleaning error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // Upload for integration (left or right)
+        async function uploadForIntegration(side) {
+            const fileInput = side === 'left' ? document.getElementById('leftFile') : document.getElementById('rightFile');
+            const file = fileInput.files[0];
+            if (!file) {
+                alert(`Please select a file for Dataset ${side === 'left' ? 'A' : 'B'}`);
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/upload', { method: 'POST', body: formData });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    if (side === 'left') {
+                        leftDatasetId = data.dataset_id;
+                        document.getElementById('leftUploadInfo').innerHTML = `<div class="alert alert-success">✅ Dataset A: ${data.rows} rows, ${data.columns.length} columns<br>Columns: ${data.columns.join(', ')}</div>`;
+                    } else {
+                        rightDatasetId = data.dataset_id;
+                        document.getElementById('rightUploadInfo').innerHTML = `<div class="alert alert-success">✅ Dataset B: ${data.rows} rows, ${data.columns.length} columns<br>Columns: ${data.columns.join(', ')}</div>`;
+                    }
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Upload failed: ' + error.message);
+            }
+        }
+        
+        // Perform merge (inner join)
+        async function performMerge() {
+            if (!leftDatasetId || !rightDatasetId) {
+                alert('Please upload both datasets first');
+                return;
+            }
+            
+            const joinKey = document.getElementById('joinKey').value.trim();
+            if (!joinKey) {
+                alert('Please enter a join key column name');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/merge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        left_id: leftDatasetId,
+                        right_id: rightDatasetId,
+                        join_key: joinKey
+                    })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    integratedDatasetId = data.dataset_id;
+                    displayTable(data.preview, data.columns, 'integratePreview');
+                    document.getElementById('integrateDownloadBtn').style.display = 'inline-block';
+                    alert(data.message);
+                } else {
+                    alert('Merge error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // Perform union (append)
+        async function performUnion() {
+            if (!leftDatasetId || !rightDatasetId) {
+                alert('Please upload both datasets first');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/union', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        left_id: leftDatasetId,
+                        right_id: rightDatasetId
+                    })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    integratedDatasetId = data.dataset_id;
+                    displayTable(data.preview, data.columns, 'integratePreview');
+                    document.getElementById('integrateDownloadBtn').style.display = 'inline-block';
+                    alert(data.message);
+                } else {
+                    alert('Union error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // Download current dataset
+        async function downloadCurrentDataset(tab) {
+            let datasetId = null;
+            if (tab === 'clean' && cleanDatasetId) {
+                datasetId = cleanDatasetId;
+            } else if (tab === 'integrate' && integratedDatasetId) {
+                datasetId = integratedDatasetId;
+            }
+            
+            if (!datasetId) {
+                alert('No dataset available to download. Please process data first.');
+                return;
+            }
+            
+            window.location.href = `/download/${datasetId}`;
+        }
+    </script>
+</body>
+</html>
